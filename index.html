@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品尺寸计算器 | Product Size Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8f9fc;
+            --bg-card: #ffffff;
+            --text: #1a1d26;
+            --text-secondary: #6b7280;
+            --primary: #4f46e5;
+            --primary-light: #eef2ff;
+            --primary-dark: #3730a3;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans SC', 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 1.25rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 1rem;
+        }
+
+        .header-spacer {
+            flex: 1;
+        }
+
+        .header-status {
+            max-width: 1400px;
+            margin: 0.75rem auto 0;
+            padding: 0 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg { width: 24px; height: 24px; stroke: white; }
+        .logo h1 { font-size: 1.25rem; font-weight: 600; }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .toggle-btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            background: transparent;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn.active { background: var(--primary); color: white; }
+        .toggle-btn:hover:not(.active) { background: var(--border); }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-badge.ready { background: var(--success-light); color: var(--success); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-header h2 svg { width: 20px; height: 20px; stroke: var(--primary); }
+        .card-body { padding: 1.5rem; }
+
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg);
+        }
+
+        .upload-area:hover { border-color: var(--primary); background: var(--primary-light); }
+        .upload-area.dragover { border-color: var(--primary); background: var(--primary-light); }
+        .upload-area.has-image { padding: 1rem; border-style: solid; cursor: default; }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1rem;
+            background: var(--primary-light);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-icon svg { width: 28px; height: 28px; stroke: var(--primary); }
+        .upload-text h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .upload-text p { color: var(--text-secondary); font-size: 0.9rem; }
+        .upload-text span { color: var(--primary); font-weight: 500; }
+        #fileInput { display: none; }
+
+        .canvas-wrapper { position: relative; display: none; }
+        .canvas-wrapper.visible { display: block; }
+        #mainCanvas { width: 100%; height: auto; border-radius: 8px; cursor: crosshair; }
+
+        .tools-bar {
+            display: none;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tools-bar.visible { display: flex; }
+
+        .tool-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-card);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tool-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .tool-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+        .tool-btn svg { width: 16px; height: 16px; }
+
+        .sidebar { display: flex; flex-direction: column; gap: 1.5rem; }
+        .calibration-section { padding: 1.5rem; }
+
+        .calibration-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .calibration-label { font-size: 0.85rem; color: var(--text-secondary); min-width: 80px; }
+
+        .calibration-value {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background: var(--bg);
+            border-radius: 8px;
+            font-family: 'DM Sans', monospace;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .calibration-value.highlight { background: var(--primary-light); color: var(--primary); }
+        .input-group { display: flex; align-items: center; flex: 1; }
+
+        .input-group input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px 0 0 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .input-group input:focus { border-color: var(--primary); }
+
+        .input-group .unit {
+            padding: 0.75rem 1rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+            color: var(--text-secondary);
+            font-weight: 500;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-primary:disabled { background: var(--border); cursor: not-allowed; }
+        .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+
+        .dimensions-list { padding: 0; max-height: 400px; overflow-y: auto; }
+
+        .dimension-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+        }
+
+        .dimension-item:last-child { border-bottom: none; }
+        .dimension-item.auto { background: var(--success-light); }
+
+        .dimension-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+        .dimension-info { flex: 1; min-width: 0; }
+
+        .dimension-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .dimension-name:hover { background: var(--bg); }
+        .dimension-name.editable { cursor: text; }
+
+        .dimension-name-input {
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 2px 4px;
+            border: 1px solid var(--primary);
+            border-radius: 4px;
+            outline: none;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .dimension-pixels { font-size: 0.75rem; color: var(--text-secondary); font-family: 'DM Sans', monospace; }
+        .dimension-size { font-family: 'DM Sans', monospace; font-weight: 700; font-size: 1.1rem; color: var(--primary); white-space: nowrap; }
+
+        .dimension-delete {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .dimension-item:hover .dimension-delete { opacity: 1; }
+        .dimension-delete:hover { background: #fee2e2; color: #ef4444; }
+
+        .no-dimensions { padding: 2rem; text-align: center; color: var(--text-secondary); }
+        .no-dimensions svg { width: 48px; height: 48px; stroke: var(--border); margin-bottom: 1rem; }
+
+        .instructions {
+            padding: 1rem 1.5rem;
+            background: var(--warning-light);
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: #92400e;
+            display: none;
+        }
+
+        .instructions.visible { display: flex; align-items: flex-start; gap: 0.75rem; }
+        .instructions svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+        .scale-info {
+            padding: 1rem 1.5rem;
+            background: var(--success-light);
+            border-radius: 8px;
+            margin: 0 1.5rem 1rem;
+            font-size: 0.85rem;
+            color: #065f46;
+            display: none;
+        }
+
+        .scale-info.visible { display: flex; align-items: center; gap: 0.75rem; }
+        .scale-info svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+        .footer-actions {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: none;
+            gap: 0.75rem;
+        }
+
+        .footer-actions.visible { display: flex; }
+        .footer-actions .btn { flex: 1; }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .card-body { padding: 1rem; }
+            .upload-area { padding: 2rem 1rem; }
+            .header-content { flex-wrap: wrap; }
+            .header-spacer { display: none; }
+            .header-controls { width: 100%; justify-content: center; margin-top: 0.5rem; }
+            .header-status { margin-top: 0.5rem; text-align: center; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                        <line x1="12" y1="22.08" x2="12" y2="12"/>
+                    </svg>
+                </div>
+                <h1 data-i18n="title">产品尺寸计算器</h1>
+            </div>
+            <div class="header-spacer"></div>
+            <div class="header-controls">
+                <div class="toggle-group">
+                    <button class="toggle-btn active" data-lang="zh">中文</button>
+                    <button class="toggle-btn" data-lang="en">EN</button>
+                </div>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" data-unit="cm">cm</button>
+                    <button class="toggle-btn" data-unit="inch">inch</button>
+                </div>
+            </div>
+        </div>
+        <div class="header-status">
+            <div class="status-badge" id="statusBadge">
+                <span class="status-dot"></span>
+                <span id="statusText" data-i18n="status_waiting">等待上传图片</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <div class="card-header">
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <span data-i18n="image_area">图片区域</span>
+                </h2>
+                <button class="tool-btn" id="resetBtn" style="display: none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    <span data-i18n="reupload">重新上传</span>
+                </button>
+            </div>
+
+            <div class="card-body">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text">
+                        <h3 data-i18n="upload_title">上传产品图片</h3>
+                        <p><span data-i18n="upload_hint">拖放图片到此处，或</span> <span data-i18n="upload_click">点击选择文件</span></p>
+                        <p style="margin-top: 0.5rem; font-size: 0.8rem;" data-i18n="upload_format">支持 JPG、PNG 格式，建议使用白底图片</p>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*">
+                    <div class="canvas-wrapper" id="canvasWrapper">
+                        <canvas id="mainCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tools-bar" id="toolsBar">
+                <button class="tool-btn active" id="measureTool">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12h20M12 2v20M7 7l-5 5 5 5M17 7l5 5-5 5"/>
+                    </svg>
+                    <span data-i18n="measure_tool">测量工具</span>
+                </button>
+                <button class="tool-btn" id="clearMeasures">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                    <span data-i18n="clear_measures">清除测量</span>
+                </button>
+            </div>
+
+            <div class="instructions" id="instructions">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="16" x2="12" y2="12"/>
+                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+                <span data-i18n="instructions">在图片上拖拽绘制线条，即可测量任意距离。先在右侧输入实际高度来校准比例尺。双击测量名称可编辑。</span>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <div class="card">
+                <div class="card-header">
+                    <h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <span data-i18n="calibration">比例校准</span>
+                    </h2>
+                </div>
+                <div class="calibration-section">
+                    <div class="calibration-row">
+                        <span class="calibration-label" data-i18n="detected_height">检测高度</span>
+                        <div class="calibration-value highlight" id="detectedHeight">-- px</div>
+                    </div>
+                    <div class="calibration-row">
+                        <span class="calibration-label" data-i18n="detected_width">检测宽度</span>
+                        <div class="calibration-value" id="detectedWidth">-- px</div>
+                    </div>
+                    <div class="calibration-row">
+                        <span class="calibration-label" data-i18n="actual_height">实际高度</span>
+                        <div class="input-group">
+                            <input type="number" id="actualHeight" placeholder="" data-i18n-placeholder="input_height" step="0.1" min="0">
+                            <span class="unit" id="unitLabel">cm</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="calibrateBtn" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span data-i18n="confirm_calibration">确认校准</span>
+                    </button>
+                </div>
+                <div class="scale-info" id="scaleInfo">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span id="scaleText"></span>
+                </div>
+            </div>
+
+            <div class="card" style="flex: 1;">
+                <div class="card-header">
+                    <h2>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                            <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+                        </svg>
+                        <span data-i18n="dimensions_list">尺寸列表</span>
+                    </h2>
+                </div>
+                <div class="dimensions-list" id="dimensionsList">
+                    <div class="no-dimensions">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
+                        </svg>
+                        <p data-i18n="no_dimensions">上传图片后显示尺寸</p>
+                    </div>
+                </div>
+                <div class="footer-actions" id="footerActions">
+                    <button class="btn btn-secondary" id="exportBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span data-i18n="export_data">导出数据</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        const i18n = {
+            zh: {
+                title: '产品尺寸计算器',
+                status_waiting: '等待上传图片',
+                status_detected: '已检测到产品边界',
+                status_calibrated: '已校准，可开始测量',
+                image_area: '图片区域',
+                reupload: '重新上传',
+                upload_title: '上传产品图片',
+                upload_hint: '拖放图片到此处，或',
+                upload_click: '点击选择文件',
+                upload_format: '支持 JPG、PNG 格式，建议使用白底图片',
+                measure_tool: '测量工具',
+                clear_measures: '清除测量',
+                instructions: '在图片上拖拽绘制线条，即可测量任意距离。先在右侧输入实际高度来校准比例尺。双击测量名称可编辑。',
+                calibration: '比例校准',
+                detected_height: '检测高度',
+                detected_width: '检测宽度',
+                actual_height: '实际高度',
+                input_height: '输入高度',
+                confirm_calibration: '确认校准',
+                scale_prefix: '比例尺：1px = ',
+                dimensions_list: '尺寸列表',
+                no_dimensions: '上传图片后显示尺寸',
+                export_data: '导出数据',
+                product_height: '产品高度',
+                product_width: '产品宽度',
+                auto_detected: '（自动检测）',
+                measure_prefix: '测量 ',
+                report_title: '产品尺寸报告',
+                report_scale: '比例尺：',
+                report_not_calibrated: '未校准',
+                report_auto: '自动检测尺寸：',
+                report_height: '高度',
+                report_width: '宽度',
+                report_manual: '手动测量：'
+            },
+            en: {
+                title: 'Product Size Calculator',
+                status_waiting: 'Waiting for image',
+                status_detected: 'Boundary detected',
+                status_calibrated: 'Calibrated',
+                image_area: 'Image Area',
+                reupload: 'Re-upload',
+                upload_title: 'Upload Product Image',
+                upload_hint: 'Drag & drop here, or',
+                upload_click: 'click to select',
+                upload_format: 'JPG, PNG supported. White background recommended.',
+                measure_tool: 'Measure',
+                clear_measures: 'Clear',
+                instructions: 'Draw lines on image to measure. Enter actual height to calibrate. Double-click name to edit.',
+                calibration: 'Calibration',
+                detected_height: 'Height',
+                detected_width: 'Width',
+                actual_height: 'Actual Height',
+                input_height: 'Enter height',
+                confirm_calibration: 'Calibrate',
+                scale_prefix: 'Scale: 1px = ',
+                dimensions_list: 'Dimensions',
+                no_dimensions: 'Upload image to show',
+                export_data: 'Export',
+                product_height: 'Height',
+                product_width: 'Width',
+                auto_detected: ' (Auto)',
+                measure_prefix: 'Measure ',
+                report_title: 'Product Size Report',
+                report_scale: 'Scale: ',
+                report_not_calibrated: 'Not calibrated',
+                report_auto: 'Auto-detected:',
+                report_height: 'Height',
+                report_width: 'Width',
+                report_manual: 'Manual:'
+            }
+        };
+
+        const state = {
+            lang: 'zh',
+            unit: 'cm',
+            image: null,
+            imageData: null,
+            bounds: null,
+            scale: null,
+            isCalibrated: false,
+            measurements: [],
+            isDrawing: false,
+            startPoint: null,
+            measureCounter: 0,
+            canvasPadding: { right: 60, bottom: 50 }
+        };
+
+        const CM_TO_INCH = 0.393701;
+        const INCH_TO_CM = 2.54;
+        const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+
+        const $ = id => document.getElementById(id);
+        const uploadArea = $('uploadArea');
+        const fileInput = $('fileInput');
+        const canvasWrapper = $('canvasWrapper');
+        const mainCanvas = $('mainCanvas');
+        const ctx = mainCanvas.getContext('2d');
+        const resetBtn = $('resetBtn');
+        const toolsBar = $('toolsBar');
+        const instructions = $('instructions');
+        const detectedHeight = $('detectedHeight');
+        const detectedWidth = $('detectedWidth');
+        const actualHeightInput = $('actualHeight');
+        const unitLabel = $('unitLabel');
+        const calibrateBtn = $('calibrateBtn');
+        const scaleInfo = $('scaleInfo');
+        const scaleText = $('scaleText');
+        const dimensionsList = $('dimensionsList');
+        const footerActions = $('footerActions');
+        const statusBadge = $('statusBadge');
+        const statusText = $('statusText');
+        const clearMeasures = $('clearMeasures');
+        const exportBtn = $('exportBtn');
+
+        function updateLanguage(lang) {
+            state.lang = lang;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[lang][key]) el.textContent = i18n[lang][key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+            });
+            updateScaleText();
+            updateDimensionsList();
+        }
+
+        function updateUnit(unit) {
+            state.unit = unit;
+            unitLabel.textContent = unit;
+            if (actualHeightInput.value) {
+                const val = parseFloat(actualHeightInput.value);
+                actualHeightInput.value = unit === 'inch' ? (val * CM_TO_INCH).toFixed(2) : (val * INCH_TO_CM).toFixed(2);
+            }
+            updateScaleText();
+            updateDimensionsList();
+            if (state.image) drawCanvas();
+        }
+
+        function formatSize(cmValue) {
+            if (cmValue === null || cmValue === undefined) return '--';
+            return state.unit === 'inch' ? (cmValue * CM_TO_INCH).toFixed(2) + ' inch' : cmValue.toFixed(2) + ' cm';
+        }
+
+        function updateScaleText() {
+            if (!state.isCalibrated) return;
+            const t = i18n[state.lang];
+            const scaleVal = state.unit === 'inch' ? (state.scale * CM_TO_INCH).toFixed(4) + ' inch' : state.scale.toFixed(4) + ' cm';
+            scaleText.textContent = t.scale_prefix + scaleVal;
+        }
+
+        document.querySelectorAll('[data-lang]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-lang]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateLanguage(btn.dataset.lang);
+            });
+        });
+
+        document.querySelectorAll('[data-unit]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.unit === state.unit) return;
+                document.querySelectorAll('[data-unit]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateUnit(btn.dataset.unit);
+            });
+        });
+
+        uploadArea.addEventListener('click', e => { if (!state.image && e.target.closest('.upload-icon, .upload-text')) fileInput.click(); });
+        uploadArea.addEventListener('dragover', e => { e.preventDefault(); if (!state.image) uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) loadImage(file);
+        });
+        fileInput.addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+        resetBtn.addEventListener('click', resetAll);
+
+        function loadImage(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => { state.image = img; displayAndAnalyze(); };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function displayAndAnalyze() {
+            const maxWidth = uploadArea.clientWidth - 32 - state.canvasPadding.right;
+            const maxHeight = 450;
+            let w = state.image.width, h = state.image.height;
+            const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+            state.displayWidth = Math.floor(w * ratio);
+            state.displayHeight = Math.floor(h * ratio);
+
+            mainCanvas.width = state.displayWidth + state.canvasPadding.right;
+            mainCanvas.height = state.displayHeight + state.canvasPadding.bottom;
+
+            ctx.fillStyle = '#f8f9fc';
+            ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+            ctx.drawImage(state.image, 0, 0, state.displayWidth, state.displayHeight);
+
+            const imageData = ctx.getImageData(0, 0, state.displayWidth, state.displayHeight);
+            state.bounds = detectProductBounds(imageData, state.displayWidth, state.displayHeight);
+
+            updateUIAfterLoad();
+            drawCanvas();
+        }
+
+        function detectProductBounds(imageData, width, height) {
+            const { data } = imageData;
+
+            function isProductPixel(idx) {
+                const r = data[idx];
+                const g = data[idx + 1];
+                const b = data[idx + 2];
+                const a = data[idx + 3];
+
+                if (a < 128) return false;
+
+                const brightness = (r + g + b) / 3;
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                const saturation = max === 0 ? 0 : (max - min) / max;
+
+                if (brightness < 200) return true;
+                if (brightness < 230 && saturation > 0.05) return true;
+                if (brightness < 245 && saturation > 0.15) return true;
+
+                return false;
+            }
+
+            let top = height, bottom = 0, left = width, right = 0;
+            let found = false;
+
+            for (let y = 0; y < height; y++) {
+                let rowLeft = -1, rowRight = -1;
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+                    if (isProductPixel(idx)) {
+                        if (rowLeft === -1) rowLeft = x;
+                        rowRight = x;
+                    }
+                }
+                if (rowLeft !== -1) {
+                    found = true;
+                    if (y < top) top = y;
+                    bottom = y;
+                    if (rowLeft < left) left = rowLeft;
+                    if (rowRight > right) right = rowRight;
+                }
+            }
+
+            const margin = 2;
+            top = Math.max(0, top - margin);
+            bottom = Math.min(height - 1, bottom + margin);
+            left = Math.max(0, left - margin);
+            right = Math.min(width - 1, right + margin);
+
+            return found ? { top, right, bottom, left } : { top: 0, right: width - 1, bottom: height - 1, left: 0 };
+        }
+
+        function drawCanvas() {
+            if (!state.image) return;
+
+            ctx.fillStyle = '#f8f9fc';
+            ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+            ctx.drawImage(state.image, 0, 0, state.displayWidth, state.displayHeight);
+
+            if (!state.bounds) return;
+
+            const { top, right, bottom, left } = state.bounds;
+            const heightPx = bottom - top;
+            const widthPx = right - left;
+
+            ctx.strokeStyle = '#4f46e5';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 4]);
+            ctx.strokeRect(left, top, widthPx, heightPx);
+            ctx.setLineDash([]);
+
+            if (state.isCalibrated) {
+                const heightCm = heightPx * state.scale;
+                const widthCm = widthPx * state.scale;
+
+                const hX = right + 30;
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(hX, top);
+                ctx.lineTo(hX, bottom);
+                ctx.stroke();
+                drawArrow(ctx, hX, top, 'up', '#10b981');
+                drawArrow(ctx, hX, bottom, 'down', '#10b981');
+
+                const hLabel = formatSize(heightCm);
+                ctx.font = 'bold 12px DM Sans, sans-serif';
+                const hLabelW = ctx.measureText(hLabel).width + 14;
+                ctx.fillStyle = '#10b981';
+                roundRect(ctx, hX - hLabelW / 2, top + heightPx / 2 - 10, hLabelW, 20, 5);
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(hLabel, hX, top + heightPx / 2);
+
+                const wY = bottom + 25;
+                ctx.strokeStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(left, wY);
+                ctx.lineTo(right, wY);
+                ctx.stroke();
+                drawArrow(ctx, left, wY, 'left', '#f59e0b');
+                drawArrow(ctx, right, wY, 'right', '#f59e0b');
+
+                const wLabel = formatSize(widthCm);
+                const wLabelW = ctx.measureText(wLabel).width + 14;
+                ctx.fillStyle = '#f59e0b';
+                roundRect(ctx, left + widthPx / 2 - wLabelW / 2, wY - 10, wLabelW, 20, 5);
+                ctx.fill();
+                ctx.fillStyle = 'white';
+                ctx.fillText(wLabel, left + widthPx / 2, wY);
+            }
+
+            ctx.textBaseline = 'alphabetic';
+            state.measurements.forEach(m => drawMeasurement(m));
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function drawArrow(ctx, x, y, dir, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            const s = 6;
+            if (dir === 'up') { ctx.moveTo(x, y); ctx.lineTo(x - s, y + s); ctx.lineTo(x + s, y + s); }
+            else if (dir === 'down') { ctx.moveTo(x, y); ctx.lineTo(x - s, y - s); ctx.lineTo(x + s, y - s); }
+            else if (dir === 'left') { ctx.moveTo(x, y); ctx.lineTo(x + s, y - s); ctx.lineTo(x + s, y + s); }
+            else if (dir === 'right') { ctx.moveTo(x, y); ctx.lineTo(x - s, y - s); ctx.lineTo(x - s, y + s); }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        actualHeightInput.addEventListener('input', () => { calibrateBtn.disabled = !actualHeightInput.value || !state.bounds; });
+
+        calibrateBtn.addEventListener('click', () => {
+            let val = parseFloat(actualHeightInput.value);
+            if (!val || !state.bounds) return;
+            const actualCm = state.unit === 'inch' ? val * INCH_TO_CM : val;
+            const heightPx = state.bounds.bottom - state.bounds.top;
+            state.scale = actualCm / heightPx;
+            state.isCalibrated = true;
+            state.measurements = state.measurements.map(m => ({ ...m, cm: m.pixels * state.scale }));
+            updateScaleText();
+            scaleInfo.classList.add('visible');
+            statusBadge.classList.add('ready');
+            statusText.textContent = i18n[state.lang].status_calibrated;
+            footerActions.classList.add('visible');
+            updateDimensionsList();
+            drawCanvas();
+        });
+
+        mainCanvas.addEventListener('mousedown', startMeasure);
+        mainCanvas.addEventListener('mousemove', updateMeasure);
+        mainCanvas.addEventListener('mouseup', endMeasure);
+        mainCanvas.addEventListener('mouseleave', cancelMeasure);
+
+        mainCanvas.addEventListener('touchstart', e => { e.preventDefault(); startMeasure(getTouchEvent(e)); }, { passive: false });
+        mainCanvas.addEventListener('touchmove', e => { e.preventDefault(); updateMeasure(getTouchEvent(e)); }, { passive: false });
+        mainCanvas.addEventListener('touchend', e => { e.preventDefault(); if (e.changedTouches.length) endMeasure(getTouchEvent(e, true)); }, { passive: false });
+
+        function getTouchEvent(e, changed = false) {
+            const touch = changed ? e.changedTouches[0] : e.touches[0];
+            return { clientX: touch.clientX, clientY: touch.clientY };
+        }
+
+        function getCanvasCoords(e) {
+            const rect = mainCanvas.getBoundingClientRect();
+            return {
+                x: Math.min((e.clientX - rect.left) * mainCanvas.width / rect.width, state.displayWidth),
+                y: Math.min((e.clientY - rect.top) * mainCanvas.height / rect.height, state.displayHeight)
+            };
+        }
+
+        function startMeasure(e) {
+            if (!state.image) return;
+            const coords = getCanvasCoords(e);
+            if (coords.x > state.displayWidth || coords.y > state.displayHeight) return;
+            state.isDrawing = true;
+            state.startPoint = coords;
+        }
+
+        function updateMeasure(e) {
+            if (!state.isDrawing || !state.startPoint) return;
+            const cur = getCanvasCoords(e);
+            drawCanvas();
+            const col = colors[state.measureCounter % colors.length];
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(state.startPoint.x, state.startPoint.y);
+            ctx.lineTo(cur.x, cur.y);
+            ctx.stroke();
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(state.startPoint.x, state.startPoint.y, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cur.x, cur.y, 4, 0, Math.PI * 2); ctx.fill();
+
+            const dist = Math.hypot(cur.x - state.startPoint.x, cur.y - state.startPoint.y);
+            const midX = (state.startPoint.x + cur.x) / 2, midY = (state.startPoint.y + cur.y) / 2;
+            const label = state.isCalibrated ? formatSize(dist * state.scale) : `${Math.round(dist)}px`;
+            ctx.font = 'bold 11px DM Sans, sans-serif';
+            const lw = ctx.measureText(label).width + 10;
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillRect(midX - lw / 2, midY - 15, lw, 18);
+            ctx.fillStyle = col;
+            ctx.textAlign = 'center';
+            ctx.fillText(label, midX, midY - 2);
+        }
+
+        function endMeasure(e) {
+            if (!state.isDrawing || !state.startPoint) return;
+            const end = getCanvasCoords(e);
+            const dist = Math.hypot(end.x - state.startPoint.x, end.y - state.startPoint.y);
+            if (dist > 10) {
+                const t = i18n[state.lang];
+                state.measurements.push({
+                    id: Date.now(),
+                    name: t.measure_prefix + (state.measurements.length + 1),
+                    x1: state.startPoint.x, y1: state.startPoint.y,
+                    x2: end.x, y2: end.y,
+                    pixels: dist,
+                    cm: state.isCalibrated ? dist * state.scale : null,
+                    color: colors[state.measureCounter % colors.length]
+                });
+                state.measureCounter++;
+                updateDimensionsList();
+            }
+            state.isDrawing = false;
+            state.startPoint = null;
+            drawCanvas();
+        }
+
+        function cancelMeasure() {
+            if (state.isDrawing) {
+                state.isDrawing = false;
+                state.startPoint = null;
+                drawCanvas();
+            }
+        }
+
+        function drawMeasurement(m) {
+            ctx.strokeStyle = m.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(m.x1, m.y1);
+            ctx.lineTo(m.x2, m.y2);
+            ctx.stroke();
+            ctx.fillStyle = m.color;
+            ctx.beginPath(); ctx.arc(m.x1, m.y1, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(m.x2, m.y2, 4, 0, Math.PI * 2); ctx.fill();
+            const midX = (m.x1 + m.x2) / 2, midY = (m.y1 + m.y2) / 2;
+            const label = m.cm !== null ? formatSize(m.cm) : `${Math.round(m.pixels)}px`;
+            ctx.font = 'bold 11px DM Sans, sans-serif';
+            const lw = ctx.measureText(label).width + 10;
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.fillRect(midX - lw / 2, midY - 15, lw, 18);
+            ctx.fillStyle = m.color;
+            ctx.textAlign = 'center';
+            ctx.fillText(label, midX, midY - 2);
+        }
+
+        function updateUIAfterLoad() {
+            uploadArea.querySelector('.upload-icon').style.display = 'none';
+            uploadArea.querySelector('.upload-text').style.display = 'none';
+            uploadArea.classList.add('has-image');
+            canvasWrapper.classList.add('visible');
+            resetBtn.style.display = 'flex';
+            toolsBar.classList.add('visible');
+            instructions.classList.add('visible');
+            if (state.bounds) {
+                detectedHeight.textContent = `${state.bounds.bottom - state.bounds.top} px`;
+                detectedWidth.textContent = `${state.bounds.right - state.bounds.left} px`;
+                calibrateBtn.disabled = !actualHeightInput.value;
+            }
+            statusText.textContent = i18n[state.lang].status_detected;
+            updateDimensionsList();
+        }
+
+        function updateDimensionsList() {
+            const t = i18n[state.lang];
+            let html = '';
+            if (state.bounds) {
+                const hPx = state.bounds.bottom - state.bounds.top;
+                const wPx = state.bounds.right - state.bounds.left;
+                const hCm = state.isCalibrated ? hPx * state.scale : null;
+                const wCm = state.isCalibrated ? wPx * state.scale : null;
+                html += `<div class="dimension-item auto fade-in">
+                    <div class="dimension-color" style="background:#10b981;"></div>
+                    <div class="dimension-info">
+                        <div class="dimension-name">${t.product_height}${t.auto_detected}</div>
+                        <div class="dimension-pixels">${hPx} px</div>
+                    </div>
+                    <div class="dimension-size">${formatSize(hCm)}</div>
+                </div>`;
+                html += `<div class="dimension-item auto fade-in" style="animation-delay:0.05s;">
+                    <div class="dimension-color" style="background:#f59e0b;"></div>
+                    <div class="dimension-info">
+                        <div class="dimension-name">${t.product_width}${t.auto_detected}</div>
+                        <div class="dimension-pixels">${wPx} px</div>
+                    </div>
+                    <div class="dimension-size">${formatSize(wCm)}</div>
+                </div>`;
+            }
+            state.measurements.forEach((m, i) => {
+                html += `<div class="dimension-item fade-in" style="animation-delay:${(i + 2) * 0.05}s;">
+                    <div class="dimension-color" style="background:${m.color};"></div>
+                    <div class="dimension-info">
+                        <div class="dimension-name editable" ondblclick="editMeasureName(${m.id})" id="name-${m.id}">${m.name}</div>
+                        <div class="dimension-pixels">${Math.round(m.pixels)} px</div>
+                    </div>
+                    <div class="dimension-size">${formatSize(m.cm)}</div>
+                    <button class="dimension-delete" onclick="deleteMeasurement(${m.id})">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>`;
+            });
+            if (!html) {
+                html = `<div class="no-dimensions">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
+                    </svg>
+                    <p>${t.no_dimensions}</p>
+                </div>`;
+            }
+            dimensionsList.innerHTML = html;
+        }
+
+        window.editMeasureName = function(id) {
+            const m = state.measurements.find(x => x.id === id);
+            if (!m) return;
+
+            const nameEl = document.getElementById(`name-${id}`);
+            const currentName = m.name;
+
+            nameEl.innerHTML = `<input type="text" class="dimension-name-input" value="${currentName}" id="input-${id}">`;
+            const input = document.getElementById(`input-${id}`);
+            input.focus();
+            input.select();
+
+            const saveName = () => {
+                const newName = input.value.trim() || currentName;
+                m.name = newName;
+                nameEl.textContent = newName;
+            };
+
+            input.addEventListener('blur', saveName);
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveName();
+                } else if (e.key === 'Escape') {
+                    nameEl.textContent = currentName;
+                }
+            });
+        };
+
+        window.deleteMeasurement = id => {
+            state.measurements = state.measurements.filter(m => m.id !== id);
+            updateDimensionsList();
+            drawCanvas();
+        };
+
+        clearMeasures.addEventListener('click', () => {
+            state.measurements = [];
+            state.measureCounter = 0;
+            updateDimensionsList();
+            drawCanvas();
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const t = i18n[state.lang];
+            let content = t.report_title + '\n';
+            content += '================================\n\n';
+
+            if (state.isCalibrated) {
+                const scaleVal = state.unit === 'inch'
+                    ? (state.scale * CM_TO_INCH).toFixed(4) + ' inch'
+                    : state.scale.toFixed(4) + ' cm';
+                content += t.report_scale + '1px = ' + scaleVal + '\n\n';
+            } else {
+                content += t.report_scale + t.report_not_calibrated + '\n\n';
+            }
+
+            if (state.bounds) {
+                const hPx = state.bounds.bottom - state.bounds.top;
+                const wPx = state.bounds.right - state.bounds.left;
+                content += t.report_auto + '\n';
+                content += '  - ' + t.report_height + ': ' + hPx + ' px';
+                if (state.isCalibrated) content += ' (' + formatSize(hPx * state.scale) + ')';
+                content += '\n';
+                content += '  - ' + t.report_width + ': ' + wPx + ' px';
+                if (state.isCalibrated) content += ' (' + formatSize(wPx * state.scale) + ')';
+                content += '\n\n';
+            }
+
+            if (state.measurements.length > 0) {
+                content += t.report_manual + '\n';
+                state.measurements.forEach(m => {
+                    content += '  - ' + m.name + ': ' + Math.round(m.pixels) + ' px';
+                    if (m.cm !== null) content += ' (' + formatSize(m.cm) + ')';
+                    content += '\n';
+                });
+            }
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = state.lang === 'zh' ? '产品尺寸报告.txt' : 'product_size_report.txt';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        });
+
+        function resetAll() {
+            state.image = null;
+            state.imageData = null;
+            state.bounds = null;
+            state.scale = null;
+            state.isCalibrated = false;
+            state.measurements = [];
+            state.measureCounter = 0;
+            state.displayWidth = 0;
+            state.displayHeight = 0;
+
+            uploadArea.querySelector('.upload-icon').style.display = 'flex';
+            uploadArea.querySelector('.upload-text').style.display = 'block';
+            uploadArea.classList.remove('has-image');
+            canvasWrapper.classList.remove('visible');
+            resetBtn.style.display = 'none';
+            toolsBar.classList.remove('visible');
+            instructions.classList.remove('visible');
+            scaleInfo.classList.remove('visible');
+            footerActions.classList.remove('visible');
+            statusBadge.classList.remove('ready');
+            statusText.textContent = i18n[state.lang].status_waiting;
+            detectedHeight.textContent = '-- px';
+            detectedWidth.textContent = '-- px';
+            actualHeightInput.value = '';
+            calibrateBtn.disabled = true;
+            fileInput.value = '';
+            updateDimensionsList();
+        }
+
+        updateLanguage('zh');
+    </script>
+</body>
+</html>
